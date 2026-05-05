@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PNP Human Rights Quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy:     #0d1f3c;
+    --navy-mid: #1a3360;
+    --accent:   #c8a84b;
+    --accent-lt:#f0d878;
+    --bg:       #eef1f6;
+    --surface:  #ffffff;
+    --border:   #d4dae6;
+    --text:     #1a2540;
+    --muted:    #6b7a99;
+    --correct:  #1a7a4a;
+    --correct-bg:#d4f5e4;
+    --wrong:    #b5172b;
+    --wrong-bg: #ffe0e3;
+    --radius:   10px;
+  }
+
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    font-family: 'IBM Plex Sans', sans-serif;
+    color: var(--text);
+  }
+
+  /* ── Layout Shell ── */
+  #app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 14px 14px 14px;
+  }
+
+  /* ── Sticky Top Panel ── */
+  .top-panel {
+    background: var(--navy);
+    border-radius: var(--radius) var(--radius) 0 0;
+    padding: 14px 20px 12px;
+    flex-shrink: 0;
+    box-shadow: 0 4px 16px rgba(13,31,60,0.25);
+  }
+
+  .header-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+
+  .badge {
+    background: var(--accent);
+    color: var(--navy);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    font-weight: 500;
+    padding: 3px 8px;
+    border-radius: 4px;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .top-panel h1 {
+    font-size: 15px;
+    font-weight: 700;
+    color: #ffffff;
+    line-height: 1.3;
+    letter-spacing: 0.2px;
+  }
+
+  .top-panel h1 span {
+    color: var(--accent-lt);
+  }
+
+  /* ── Search Box ── */
+  .search-wrap {
+    position: relative;
+  }
+
+  .search-icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 14px;
+    pointer-events: none;
+    opacity: 0.7;
+  }
+
+  #search {
+    width: 100%;
+    padding: 9px 12px 9px 36px;
+    border-radius: 7px;
+    border: 1.5px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.10);
+    color: #fff;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 13.5px;
+    outline: none;
+    transition: border-color 0.2s, background 0.2s;
+  }
+
+  #search::placeholder { color: rgba(255,255,255,0.45); }
+
+  #search:focus {
+    border-color: var(--accent);
+    background: rgba(255,255,255,0.15);
+  }
+
+  /* ── Scrollable Quiz Area ── */
+  #scroll-area {
+    flex: 1;
+    overflow-y: auto;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    padding: 18px 20px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  #scroll-area::-webkit-scrollbar { width: 6px; }
+  #scroll-area::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+
+  /* ── Question Cards ── */
+  .question {
+    
+    padding: 16px 18px;
+    border-radius: var(--radius);
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .question:hover {
+    border-color: #b0bcd4;
+    box-shadow: 0 2px 12px rgba(13,31,60,0.07);
+  }
+
+  .question:last-child { margin-bottom: 0; }
+
+  .q-text {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.55;
+    margin-bottom: 12px;
+  }
+
+  /* ── Choices ── */
+  .choices-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .choice {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 9px 13px;
+    border-radius: 7px;
+    border: 1.5px solid var(--border);
+    background: #f8f9fc;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text);
+    user-select: none;
+  }
+
+  .choice:hover {
+    background: #eef1f8;
+    border-color: #a8b4cc;
+  }
+
+  .choice input[type="radio"] {
+    margin-top: 2px;
+    accent-color: var(--navy-mid);
+    flex-shrink: 0;
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+  }
+
+  .choice.correct {
+    background: var(--correct-bg);
+    border-color: var(--correct);
+    color: var(--correct);
+    font-weight: 600;
+  }
+
+  .choice.wrong {
+    background: var(--wrong-bg);
+    border-color: var(--wrong);
+    color: var(--wrong);
+  }
+
+  /* ── No Results ── */
+  #no-results {
+    display: none;
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  #no-results .icon { font-size: 32px; margin-bottom: 8px; }
+
+  /* ── Footer / Submit Bar ── */
+  .footer-bar {
+    flex-shrink: 0;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-top: none;
+    border-radius: 0 0 var(--radius) var(--radius);
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-shadow: 0 6px 20px rgba(13,31,60,0.12);
+    
+  }
+
+  #submit-btn {
+    flex: 1;
+    padding: 10px 20px;
+    border: none;
+    background: var(--navy-mid);
+    color: #fff;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+  }
+
+  #submit-btn:hover { background: var(--navy); }
+  #submit-btn:active { transform: scale(0.98); }
+
+  #score {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+    min-width: 120px;
+    text-align: right;
+  }
+
+  #score .score-num { color: var(--navy-mid); font-size: 17px; }
+  #score .score-icon { margin-right: 4px; }
+
+  /* ── Responsive ── */
+  @media (max-width: 600px) {
+    #app { padding: 8px 8px 8px; }
+    .top-panel { padding: 12px 14px 10px; }
+    .top-panel h1 { font-size: 13.5px; }
+    #scroll-area { padding: 14px 12px; }
+    .footer-bar { padding: 10px 12px; gap: 10px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ── Sticky Top Panel ── -->
+  <div class="top-panel">
+    <div class="header-row">
+      <div class="badge">HR OASIS</div>
+      <h1>PNP Human Rights &amp; <span>IHL Quiz</span></h1>
+    </div>
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="search" placeholder="Search question or keyword…" autocomplete="off">
+    </div>
+  </div>
+
+  <!-- ── Scrollable Quiz ── -->
+  <div id="scroll-area">
+    <div id="quiz"></div>
+    <div id="no-results">
+      <div class="icon">🔎</div>
+      No questions match your search.
+    </div>
+  </div>
+
+  <!-- ── Footer Submit Bar ── -->
+  <div class="footer-bar">
+    <button id="submit-btn" onclick="submitQuiz()">✔ Submit Answers</button>
+    <div id="score"></div>
+  </div>
+
+</div>
+
+<script>
+const quizData = [
+  {q: "1. This is the document issued by the United Nations General Assembly in December 10, 1948 which declared that all human beings are born free and equal in dignity and rights.", choices: ["Universal Declaration of Human Dignity", "None of the choices", "Universal Declaration of Human Rights (100%)", "Universal Declaration of Human Laws"], correctIndex: 2},
+  {q: "2. What is the meaning of the acronym ICESCR?", choices: ["International Convention on Economic, Social, and Cultural Rights", "International Covenant on Economic, Social, and Cultural Rights (100%)", "None of the choices", "International Contract on Economic, Social, and Cultural Rights"], correctIndex: 1},
+  {q: "3. This refers to the convention that seeks to protect children.", choices: ["None of the choices", "Convention on the Rights of Children Under 18 Years Old", "Convention on the Rights of the Child (100%)", "Convention on the Rights of Children"], correctIndex: 2},
+  {q: "4. This United Nations treaty seeks to protect the rights of persons with special needs or disabilities.", choices: ["Convention on the Rights of Persons with Disabilities (100%)", "Convention on the Rights of People with Disabilities", "Convention on the Rights of Persons who are Disabled", "None of the above"], correctIndex: 0},
+  {q: "5. Under the Law of the Hague or Laws of War Proper, those who are not participating in hostilities or armed conflict are referred to as...", choices: ["hors of combat", "horse de combat", "None of the choices", "hors de combat (99%)"], correctIndex: 3},
+  {q: "6. To be legal, PNP Checkpoints must always comply with the following requirements:", choices: ["Marked police vehicle, signage, positioned in a well-lighted area, team leader (100%)", "None of the choices", "Marked police vehicle, signage, long and short firearms", "Marked police vehicle, signage, positioned in a well-lighted area"], correctIndex: 0},
+  {q: "7. To arrest an aggressive but unarmed person/suspect, PNP personnel must always try to...", choices: ["None of the choices", "use lethal weapons after applying unarmed arrest techniques", "use non-lethal weapons or unarmed arrest techniques to subdue the person (100%)", "[Option text missing in source image]"], correctIndex: 2},
+  {q: "8. Under R.A. 10353, can the Commission on Human Rights or its duly authorized representatives conduct regular, independent, unannounced, and unrestricted visits to or inspection of all places of detention and confinement?", choices: ["It depends", "Yes (100%)", "No", "Yes, but only with the consent of the police chief or commander"], correctIndex: 1},
+  {q: "9. Before using force, PNP personnel must always first...", choices: ["Look around and ensure no witness will be able to see", "Issue a verbal warning while applying force", "Issue a verbal warning (100%)", "Issue a verbal warning after"], correctIndex: 2},
+  {q: "10. Under the Police Operational Procedures, the use of warning shot is generally ______.", choices: ["sometimes allowed", "not allowed (100%)", "sometimes prohibited", "justifiable"], correctIndex: 1},
+  {q: "11. It means all organized groups and units that belong to a party to an armed conflict which are under a command responsible to that party for the conduct of its subordinates.", choices: ["Armed Forces (100%)", "Belligrents", "Rebel Groups", "Militia Men"], correctIndex: 0},
+  {q: "12. Protected person in an armed conflict means any of the following, except:", choices: ["a civilian or any person taking a direct part in hostilities (100%)", "a person wounded, sick or shipwrecked, whether civilian or military", "a prisoner of war", "a stateless person or refugee under the relevant international instruments"], correctIndex: 0},
+  {q: "13. Serious violations of international humanitarian law are called...", choices: ["All of the choices", "War Criminals", "War Crimes (100%)", "War Casualties"], correctIndex: 2},
+  {q: "14. Under International Humanitarian Law, civilian persons and civilian objects must be protected from effects of military operations. This refers to the...", choices: ["Principle of Distinction (100%)", "Principle of Non-Discrimination", "All of the choices", "Principle of Humane Treatment"], correctIndex: 0},
+  {q: "15. No preconditions", choices: ["CARHRIHL Preamble (95%)", "CARHRIHL Principles", "CARHRIHL Concerns", "CARHRIHL Applicability"], correctIndex: 0},
+  {q: "16. Proportionality", choices: ["IHL Concerns", "IHL Protects", "IHL Principles (100%)", "IHL Applicability"], correctIndex: 2},
+  {q: "17. No Discrimination", choices: ["CARHRIHL Concerns", "CARHRIHL Principles (100%)", "CARHRIHL Applicability", "CARHRIHL Preamble"], correctIndex: 1},
+  {q: "18. It is ______ to employ means and methods of warfare of a nature to cause superfluous injury or unnecessary sufferings.", choices: ["Prohibited (100%)", "Reasonable", "Not allowed", "Acceptable"], correctIndex: 0},
+  {q: "19. When dispersing non-violent protesters, are PNP personnel authorized to use firearms?", choices: ["It depends on a case-to-case basis", "Sometimes", "All of the choices", "Never (100%)"], correctIndex: 3},
+  {q: "20. How was human rights violations committed?", choices: ["Is the disallowance of the freedom of thought and movement to which all humans legally have a right", "If law enforcement officials deliberately kill a person when it is not strictly necessary to protect life (for example killing of peaceful protesters)", "The use of torture or other inhumane treatment", "All of the choices (100%)"], correctIndex: 3},
+  {q: "21. How are democratic values best demonstrated by the police?", choices: ["None of the choices", "When police officer render respect and courtesy to citizens (90%)", "When police officer are oriented about the PANTHER principles of human rights", "[Option text missing in source image]"], correctIndex: 1},
+  {q: "22. What does Accountability in PANTHER principles means?", choices: ["The PNP has obligations to the people or claim holders of human rights in terms of conduct and results (100%)", "It is about the active involvement of the people in public planning and decision-making", "Act of establishing institutions and implementing systems, mechanisms or procedures that enable people to claim and enjoy their rights", "Implementing laws that provide equal protection to all persons from human rights violations by state authorities or by non-state actors"], correctIndex: 0},
+  {q: "23. The following shows PNP are Accountable except:", choices: ["The PNP must deliver or implement policies, actions, decisions, services, and other law police-related outputs and outcomes, including those related to the attainment of human rights goals and objectives", "The publication of police reports; providing the public with information about police policies and procedures; open and transparent bidding processes in the PNP", "Implementation of strict internal disciplinary measures", "Establishing institutions and implementing systems, mechanisms or procedures that enable people to claim and enjoy their rights (100%)"], correctIndex: 3},
+  {q: "24. The following are practical guide of Non Discrimination in PANTHER Principle except:", choices: ["Under any circumstance, the police should never use foul language or words that discriminate, belittle, or disrespect the dignity of people whether they are law-abiding citizens, suspects, or persons under custody.", "Firm, commanding language must only be used by the police in communicating with persons that must be controlled due to unlawful or unruly behavior or those that must be placed under police custody.", "Act of establishing institutions and implementing systems, mechanisms or procedures that enable people to claim and enjoy their rights. (100%)", "Police personnel, especially at the police station and precinct level, must consistently refer to citizens as 'Sir' or 'Ma'am'; or use 'Po' and 'Opo' when speaking with citizens."], correctIndex: 2},
+  {q: "25. What does Human Dignity in PANTHER principles means?", choices: ["It is about providing police service to all persons without any bias or prejudice", "It is about the active involvement of the people in public planning and decision-making", "The PNP values the inherent and immutable dignity of every person at all times, without exception (100%)", "Implementing laws that provide equal protection to all persons from human rights violations by state authorities or by non-state actors"], correctIndex: 2},
+  {q: "26. What office is a conduit to PNP HRAO on various efforts involving human rights?", choices: ["Human Rights Desks (100%)", "Human Rights Affairs Office in the Region", "Legal Service (LS)", "Human Rights Action Center"], correctIndex: 0},
+  {q: "27. What principles does the police officer have to develop?", choices: ["All of the choices (100%)", "Adaptation to embracing the HR philosophy and principles in their career", "Captain and a prime-mover for human resource development on human rights", "Utmost capacity on human rights consciousness and a recipient of change"], correctIndex: 0},
+  {q: "28. In a situation where a detainee is being held in inhumane conditions, which article of the Universal Declaration of Human Rights must be observed by the Philippine National Police?", choices: ["Article 25 - Right to Adequate Standard of Living", "Article 5 - Freedom from Torture (100%)", "Article 3 - Right to Life", "Article 11 - Right to be Presumed Innocent Until Proven Guilty"], correctIndex: 1},
+  {q: "29. The following are the rights of torture victims except:", choices: ["To have sufficient government protection for himself/herself and other persons involved in the investigation/prosecution such as his/her lawyer, witnesses, and relatives, against all forms of harassment, threat and/or intimidation", "To testify as a witness on his own behalf but subject to cross-examination on matters covered by direct examination. His silence shall not in any manner prejudice him (95%)", "To have the investigation of the torture completed within a maximum period of 60 working days from the time a complaint about torture is filed, and to have any appeal resolved within the same period", "[No option provided]"], correctIndex: 1},
+  {q: "30. This refers to a range of varying force choices that are graded and used according to the situation.", choices: ["Self-defense", "Arrest techniques", "Use of firearms", "Use of force continuum (100%)"], correctIndex: 3},
+  {q: "31. It seek to instill in all PNP personnel godly and humane thoughts and behavior in both their official and private life.", choices: ["PNP Core Values", "The PNP Code of Professional Conduct and Ethical Standards", "Human Rights-Based Policing", "LOIPAMANA (100%)"], correctIndex: 3},
+  {q: "32. The following are examples of strict observance of police policies and operational procedures except:", choices: ["A female police officer conducts a pat-down search to an arrested person", "Megaphones or police sirens is used during the pursuit", "The arrested person was not informed of his or her rights (100%)", "Police inform an arrested person about his/her Miranda rights"], correctIndex: 2},
+  {q: "33. International human rights standards that emphasize not to use force except when strictly necessary and to the minimum extent required under the circumstances.", choices: ["Use of Force (100%)", "Respectful Treatment", "Human Dignity", "Equal Protection"], correctIndex: 0},
+  {q: "34. Can media personalities be allowed to cover a crime scene processing?", choices: ["Undecided", "Yes", "Not sure", "No (100%)"], correctIndex: 3},
+  {q: "35. Which Republic Act states that state and non-state armed groups must adhere to International Humanitarian standards?", choices: ["RA 9158", "RA 9851 (100%)", "RA 10353", "RA 10350"], correctIndex: 1},
+  {q: "36. Which of the following is an incorrect way to conduct crowd control?", choices: ["Dragging a person by their clothes or hair (100%)", "During violent dispersal stage, only hit the resisting person(s) on flesh or thick portions of the arms, torso, thighs and legs", "Using two-man or four-man carry techniques to control and transport resisting protesters from the protest area", "Use of non-lethal weapon"], correctIndex: 0},
+  {q: "37. Listed are the basic police station Checklist on Human Rights-Based Policing except:", choices: ["No.Of issued human rights clearance (100%)", "No.Of custodial facilities inspected", "No.Of reported cases of human rights violations referred to police station", "No.Of personnel with basic and advanced training in human rights"], correctIndex: 0},
+  {q: "38. As a police personnel are we required to memorize/carry a copy of Miranda Warning Pocket cards?", choices: ["It depends", "Not Required", "Yes (100%)", "No"], correctIndex: 2},
+  {q: "39. Is referring to citizens as 'bakla' professional?", choices: ["Yes", "No (100%)", "Not Sure", "It depends"], correctIndex: 1},
+  {q: "40. During checkpoint can police officer force any person to present their valid I.d.?", choices: ["Yes", "It depends", "Case to case basis", "No (95%)"], correctIndex: 3},
+  {q: "41. International Humanitarian Law (IHL) is also known as", choices: ["International Humanitarian Law", "Law of Hague", "Law of Geneva", "Law of Armed Conflict (100%)"], correctIndex: 3},
+  {q: "42. The statement \"violations of International Humanitarian Law are imprescriptible\" is", choices: ["False", "Partially False", "Partially True", "True (100%)"], correctIndex: 3},
+  {q: "43. Does International Humanitarian Law apply during peace time?", choices: ["Sometimes", "Yes", "No (100%)", "It depends"], correctIndex: 2},
+  {q: "44. Who is the father of International Humanitarian Law (IHL)?", choices: ["Henry Ford", "Henry VIII of England", "Henry Fona", "Henry Dunant (100%)"], correctIndex: 3},
+  {q: "45. It means inhumane acts committed in the context of an institutionalized regime of systematic oppression and domination by one racial group or groups and committed with the intention of maintaining that regime.", choices: ["Perfidy", "Armed Conflict", "Armed forces", "Apartheid (100%)"], correctIndex: 3},
+  {q: "46. Does International Humanitarian Law apply during peace time?", choices: ["Sometimes", "Yes", "No (100%)", "It depends"], correctIndex: 2},
+  {q: "47. The following are the principles of International Humanitarian Law (IHL) except?", choices: ["The principle of equality (100%)", "The principle of distinction", "The principle of necessity", "The principle of proportionality"], correctIndex: 0},
+  {q: "48. Who is the father of International Humanitarian Law (IHL)?", choices: ["Henry VIII of England", "Henry Ford", "Henry Fona", "Henry Dunant (100%)"], correctIndex: 3},
+  {q: "49. It is a standard that provides law enforcement officers with guidelines as to how much force may be used against a resisting subject in a given situation.", choices: ["Use of Firearms", "Use of force continuum (100%)", "None of the choices", "Use of Deadly weapon"], correctIndex: 1},
+  {q: "50. Refers to any act by which severe pain or suffering, whether physical or mental, is intentionally inflicted on a person for such purposes as obtaining from him/her or any third person information or a confession.", choices: ["Other cruel, inhuman and degrading treatment or punishment", "Humiliation", "Torture (100%)", "Trauma"], correctIndex: 2}
+];
+
+const quizContainer = document.getElementById("quiz");
+const searchInput   = document.getElementById("search");
+const noResults     = document.getElementById("no-results");
+
+function renderQuiz(filter = "") {
+  quizContainer.innerHTML = "";
+  const q = filter.toLowerCase();
+  let count = 0;
+
+  quizData.forEach((item, index) => {
+    if (q && !item.q.toLowerCase().includes(q)) return;
+    count++;
+
+    const div = document.createElement("div");
+    div.classList.add("question");
+
+    let choicesHtml = '<div class="choices-list">';
+    item.choices.forEach((choice, i) => {
+      choicesHtml += `
+        <label class="choice">
+          <input type="radio" name="q${index}" value="${i}">
+          <span>${choice}</span>
+        </label>`;
+    });
+    choicesHtml += '</div>';
+
+    div.innerHTML = `<p class="q-text">${item.q}</p>${choicesHtml}`;
+    quizContainer.appendChild(div);
+  });
+
+  noResults.style.display = count === 0 ? "block" : "none";
+}
+
+searchInput.addEventListener("input", () => renderQuiz(searchInput.value));
+
+function submitQuiz() {
+  let score = 0;
+  let answered = 0;
+
+  quizData.forEach((item, index) => {
+    const selected = document.querySelector(`input[name="q${index}"]:checked`);
+    const inputs   = document.querySelectorAll(`input[name="q${index}"]`);
+    if (!inputs.length) return; // filtered out
+
+    if (selected) answered++;
+
+    inputs.forEach((inp, i) => {
+      const label = inp.closest(".choice");
+      label.classList.remove("correct", "wrong");
+      if (i === item.correctIndex) label.classList.add("correct");
+      if (selected && i === parseInt(selected.value) && i !== item.correctIndex)
+        label.classList.add("wrong");
+    });
+
+    if (selected && parseInt(selected.value) === item.correctIndex) score++;
+  });
+
+  const visible = document.querySelectorAll(".question").length;
+  const pct = visible > 0 ? Math.round((score / visible) * 100) : 0;
+  document.getElementById("score").innerHTML =
+    `<span class="score-icon">✅</span> <span class="score-num">${score}/${visible}</span> &nbsp;(${pct}%)`;
+}
+
+renderQuiz();
+</script>
+</body>
+</html>
